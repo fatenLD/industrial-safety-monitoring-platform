@@ -5,6 +5,7 @@ import json
 
 
 class SensorData(BaseModel):
+   name : str
    timestamp : str
    value: str 
    type: str
@@ -12,7 +13,6 @@ class SensorData(BaseModel):
 
 
 app = FastAPI()
-
 
 
 def load():
@@ -25,10 +25,6 @@ def dump(dataa:list):
         json.dump(dataa, f)
         
                         
-
-
-
-
 @app.post("/sensors/")
 async def save_sensor_measure(measure:SensorData):
     data=load()
@@ -41,6 +37,32 @@ async def save_sensor_measure(measure:SensorData):
 async def get_sensor_data():
     l=load()
     return l
+
+
+@app.get("/sensor/{serienumber}/")
+async def get_data(serienumber):
+    l=load()
+    nl=[]
+    for dict in l :
+        if dict.get("serienumber")==serienumber :
+            nl.append(dict)
+            
+    return nl
+   
+
+
+
+@app.get("/sensorname/")
+async def get_existingsensors():
+    existing=[]
+    l=load()
+    
+    for item in l :
+        if item.get("name") not in existing and item.get("serienumber") not in existing :
+            existing.append({item.get("name"),item.get("serienumber")})
+    return existing
+
+
 
 
 @app.put("/sensors/")
