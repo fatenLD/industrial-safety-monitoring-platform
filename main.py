@@ -43,9 +43,9 @@ async def get_sensor_data():
 async def get_data(serienumber):
     l=load()
     nl=[]
-    for dict in l :
-        if dict.get("serienumber")==serienumber :
-            nl.append(dict)
+    for measure in l :
+        if measure.get("serienumber")==serienumber :
+            nl.append(measure)
             
     return nl
    
@@ -57,17 +57,16 @@ async def get_existingsensors():
     existing=[]
     l=load()
     
-    for item in l :
-        if item.get("name") not in existing and item.get("serienumber") not in existing :
-            existing.append({item.get("name"),item.get("serienumber")})
+    for measure in l :
+        newvalue={'name': measure.get("name"),'serialnumber': measure.get("serienumber")}
+        if newvalue not in existing :
+            existing.append(newvalue)
     return existing
 
 
 
 
-@app.put("/sensors/")
-async def update_item(measure:SensorData):
-    return measure
+
 
 
 if __name__ == "__main__":
