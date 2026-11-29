@@ -4,68 +4,101 @@ import uvicorn
 import json
 
 
-class SensorData(BaseModel):
+class SensorMeasure(BaseModel):
    name : str
    timestamp : str
    value: str 
    type: str
-   serienumber:str
+   serialnumber:str
+  
 
+class SensorData(BaseModel):
+    name : str
+    serialnumber :str
+    connection : str
+
+class body(BaseModel):
+    name : str
+    serialnumber :str
+    connection : str
 
 app = FastAPI()
 
 
-def load():
+def load_measure():
+    with open("measure.json","r") as f:
+        measure=json.load(f)
+        return measure
+    
+def load_data():
     with open("data.json","r") as f:
-        dataa=json.load(f)
-        return dataa
+        data=json.load(f)
+        return data
 
-def dump(dataa:list):
+
+def dump_measure(measures:list):
+    with open("measure.json","w") as f:
+        json.dump(measures, f)
+
+
+def dump_data(data:list):
     with open("data.json","w") as f:
-        json.dump(dataa, f)
+        json.dump(data, f)        
         
                         
-@app.post("/sensors/")
-async def save_sensor_measure(measure:SensorData):
-    data=load()
-    data.append(vars(measure))
-    dump(data)
+@app.post("/sensorsmeasure/")
+async def save_sensor_measure(measure:SensorMeasure):
+    measures=load_measure()
+    measures.append(vars(measure))
+    dump_measure(measures)
+
+
+@app.post("/sensorsdata/")
+async def save_sensor_data(data:SensorData):
+    dataa=load_data()
+    dataa.append(vars(data))
+    dump_data(dataa)    
     
 
 
-@app.get("/sensors/")
+@app.get("/sensormeasure/")
 async def get_sensor_data():
-    l=load()
+    l=load_measure()
     return l
 
 
-@app.get("/sensor/{serienumber}/")
-async def get_data(serienumber):
-    l=load()
+@app.get("/sensor/{serialnumber}/")
+async def get_data(serialnumber):
+    l=load_measure()
     nl=[]
     for measure in l :
-        if measure.get("serienumber")==serienumber :
+        if measure.get("serialnumber")==serialnumber :
             nl.append(measure)
             
     return nl
    
 
-
-
 @app.get("/sensorname/")
 async def get_existingsensors():
-    existing=[]
-    l=load()
+    l=load_data()
+    return l
     
-    for measure in l :
-        newvalue={'name': measure.get("name"),'serialnumber': measure.get("serienumber")}
-        if newvalue not in existing :
-            existing.append(newvalue)
-    return existing
 
+@app.put("/sensorupdate/{serialnumber}")
+async def update_data(serialnumber):
+    data=load_data()
+    
+    for d in data:
+        if d.get("serialnumber")==serialnumber:
+            data.remove(d)
+            n=body.name
+            c=body.connection
+            data.append({"name":n , "serialnumber":serialnumber , "connection":c})
+    return data
 
+            
 
-
+  
 
 
 
