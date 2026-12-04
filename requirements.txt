@@ -3,3 +3,4 @@ pydantic
 uvicorn
 streamlit
 pandas
+paho-mqtt>=2.0

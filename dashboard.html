@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supervision de sécurité — Usine I</title>
+<style>
+:root{--bg:#10151c;--card:#1a222d;--line:#2b3542;--txt:#e8edf3;--mut:#93a1b3;--ok:#2fb574;--warn:#f0a62b;--bad:#e5484d;--curve:#5aa9ff}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--txt);font:15px system-ui,sans-serif}
+h1{font-size:clamp(22px,4vw,34px);text-align:center;margin:8px 0 4px;font-weight:700}
+#conn{display:block;text-align:center}
+.mut{color:var(--mut);font-size:13px}
+#global{max-width:900px;margin:16px auto;padding:14px;border-radius:8px;font-weight:600;text-align:center;background:var(--card);border-left:8px solid var(--mut);border-right:8px solid var(--mut)}
+#global.normal{border-color:var(--ok)}#global.warning{border-color:var(--warn)}#global.danger{border-color:var(--bad);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{background:#4a1c1f}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;max-width:1300px;margin:0 auto}
+.panel{background:var(--card);border-radius:10px;padding:16px;border-top:4px solid var(--mut)}
+.panel.normal{border-color:var(--ok)}.panel.warning{border-color:var(--warn)}.panel.danger{border-color:var(--bad)}
+.head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.head svg.ico{width:44px;height:44px;flex:none;stroke:var(--txt);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.head h2{margin:0;font-size:18px}
+.sensor{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.val{font-size:42px;font-weight:700;line-height:1}
+.val small{font-size:16px;color:var(--mut);font-weight:400}
+.val.warning{color:var(--warn)}.val.danger{color:var(--bad)}.val.off{color:var(--mut)}
+svg.chart{width:100%;height:120px;display:block;margin-top:8px;background:#141b24;border-radius:6px}
+.lg{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-top:4px}
+.lg i{display:inline-block;width:14px;height:0;border-top:2px dashed;vertical-align:middle;margin-right:4px}
+.big{text-align:center;padding:8px 0}
+.big svg{width:90px;height:90px;stroke:var(--mut);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.big.danger svg{stroke:var(--bad);animation:ring .4s linear infinite;transform-origin:50% 10%}
+.big.warning svg{stroke:var(--warn)}.big.normal svg{stroke:var(--ok)}
+@keyframes ring{25%{transform:rotate(12deg)}75%{transform:rotate(-12deg)}}
+.big p{font-size:18px;font-weight:700;margin:6px 0}
+button{cursor:pointer;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:#222c3a;color:var(--txt);font:inherit}
+button:hover{background:#2b3747}button:focus-visible{outline:2px solid var(--curve);outline-offset:2px}
+#son.on{background:#12402b;border-color:var(--ok)}
+.crit{list-style:none;padding:0;margin:10px 0}
+.crit li{padding:8px 10px;border-radius:6px;background:#3a1a1d;border-left:4px solid var(--bad);margin-bottom:6px;font-size:14px}
+.crit li.w{background:#3a2d12;border-color:var(--warn)}
+.wrap{overflow-x:auto;max-height:240px;overflow-y:auto;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:7px;text-align:left;border-bottom:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){#global.danger,.big.danger svg{animation:none}}
+</style>
+</head>
+<body>
+<h1>Supervision de sécurité — Usine I</h1>
+<span class="mut" id="conn">Connexion…</span>
+<div id="global">Chargement…</div>
+
+<div class="grid">
+  <section class="panel" id="p-temperature">
+    <div class="head">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg>
+      <h2>Température</h2>
+    </div>
+    <div id="b-temperature"></div>
+  </section>
+
+  <section class="panel" id="p-gas">
+    <div class="head">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M12 2s6 5.5 6 10.5A6 6 0 0 1 6 12.5C6 9.5 8 8 9 6c1 1.5 1.5 2 3 2-.5-2-.5-4 0-6z"/><path d="M9 17c1 1.2 5 1.2 6 0"/></svg>
+      <h2>Gaz</h2>
+    </div>
+    <div id="b-gas"></div>
+  </section>
+
+  <section class="panel" id="p-alarm">
+    <div class="head">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 9H3c0-1 3-2 3-9z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
+      <h2>Alarmes et états critiques</h2>
+    </div>
+    <div class="big normal" id="big">
+      <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 9H3c0-1 3-2 3-9z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
+      <p id="bigtxt">—</p>
+    </div>
+    <div class="row"><button id="son" aria-pressed="false">🔇 Activer l'alarme sonore</button><span class="mut" id="sonst"></span></div>
+    <ul class="crit" id="crit"></ul>
+    <div class="wrap"><table><thead><tr><th>Heure</th><th>Capteur</th><th>Mesure</th><th>Valeur</th><th>Niveau</th><th></th></tr></thead><tbody id="alerts"></tbody></table></div>
+  </section>
+</div>
+
+<script>
+const TYPES={temperature:["Température","°C"],gas:["Gaz","ADC"]};
+const NIV={normal:"Normal",warning:"Attention",danger:"DANGER"};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const $=id=>document.getElementById(id);
+
+/* ---------- Courbe : zone + seuils attention / danger ---------- */
+function courbe(h,s){
+  if(h.length<2) return '<svg class="chart"></svg>';
+  const v=h.map(m=>+m.value);
+  const min=Math.min(...v,s.warning), max=Math.max(...v,s.danger);
+  const pad=(max-min)*0.08||1, lo=min-pad, hi=max+pad;
+  const y=x=>110-(x-lo)/(hi-lo)*100;
+  const pts=v.map((x,i)=>`${i/(v.length-1)*300},${y(x).toFixed(1)}`);
+  return `<svg class="chart" viewBox="0 0 300 120" preserveAspectRatio="none">
+    <line x1="0" x2="300" y1="${y(s.danger)}" y2="${y(s.danger)}" stroke="var(--bad)" stroke-dasharray="4" vector-effect="non-scaling-stroke"/>
+    <line x1="0" x2="300" y1="${y(s.warning)}" y2="${y(s.warning)}" stroke="var(--warn)" stroke-dasharray="4" vector-effect="non-scaling-stroke"/>
+    <polygon points="0,115 ${pts.join(" ")} 300,115" fill="var(--curve)" opacity=".15"/>
+    <polyline points="${pts.join(" ")}" fill="none" stroke="var(--curve)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <div class="lg"><span><i style="color:var(--warn)"></i>Attention ${s.warning}</span><span><i style="color:var(--bad)"></i>Danger ${s.danger}</span></div>`;
+}
+
+/* ---------- Bloc capteur pour un type de mesure ---------- */
+function bloc(c,t,seuils){
+  const [nom,u]=TYPES[t], h=(c.history&&c.history[t])||[], m=h[h.length-1];
+  const niv=c.online&&m?m.level:"off";
+  const val=m?(+m.value).toFixed(t==="gas"?0:1):"—";
+  return {niv:c.online&&m?m.level:"normal", html:`<div class="sensor">
+    <div class="row"><b>${esc(c.name)} <span class="mut">${esc(c.serialnumber)}</span></b>
+    <span class="mut">${c.online?"● En ligne":"○ Hors ligne (dernière valeur)"}</span></div>
+    <div class="val ${niv}">${val} <small>${u}</small></div>${courbe(h,seuils[t])}</div>`};
+}
+
+/* ---------- Alarme sonore (Web Audio) ---------- */
+let ctx=null, sonOn=false, enDanger=false;
+function bip(){
+  if(!ctx||!sonOn) return;
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.type="square"; o.frequency.setValueAtTime(900,ctx.currentTime); o.frequency.setValueAtTime(600,ctx.currentTime+.25);
+  g.gain.setValueAtTime(.15,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.5);
+  o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+.5);
+}
+setInterval(()=>{ if(enDanger) bip(); },1000);
+$("son").addEventListener("click",()=>{
+  sonOn=!sonOn;
+  if(sonOn){ ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); ctx.resume(); bip(); }
+  majSon();
+});
+function majSon(){
+  const b=$("son"); b.classList.toggle("on",sonOn); b.setAttribute("aria-pressed",sonOn);
+  b.textContent=sonOn?"🔊 Alarme sonore activée":"🔇 Activer l'alarme sonore";
+  $("sonst").textContent=sonOn?(enDanger?"Sirène en cours":"Prête"):"Son coupé";
+}
+
+function bandeau(texte,classe){ $("global").textContent=texte; $("global").className=classe; }
+function classePanneau(id,niveaux){
+  $(id).className="panel "+(niveaux.includes("danger")?"danger":niveaux.includes("warning")?"warning":niveaux.length?"normal":"");
+}
+
+/* ---------- Mise à jour ---------- */
+async function maj(){
+  try{
+    const r=await fetch("/api/dashboard"); if(!r.ok) throw 0;
+    const d=await r.json();
+    $("conn").textContent=(d.mqtt?"MQTT connecté":"MQTT DÉCONNECTÉ")+" · "+new Date().toLocaleTimeString("fr-FR");
+
+    const critiques=[], tous=[]; let offline=false;
+    for(const t of Object.keys(TYPES)){
+      const blocs=d.sensors.map(c=>bloc(c,t,d.thresholds));
+      $("b-"+t).innerHTML=blocs.map(b=>b.html).join("")||'<p class="mut">Aucun capteur.</p>';
+      classePanneau("p-"+t,blocs.map(b=>b.niv));
+      d.sensors.forEach((c,i)=>{
+        if(!c.online){ offline=true; return; }
+        const m=(c.history[t]||[]).slice(-1)[0];
+        if(m&&m.level!=="normal") critiques.push({lvl:m.level,txt:`${c.name} — ${TYPES[t][0]} : ${(+m.value).toFixed(t==="gas"?0:1)} ${TYPES[t][1]}`});
+      });
+      tous.push(...blocs.map(b=>b.niv));
+    }
+    d.sensors.forEach(c=>{ if(!c.online) critiques.push({lvl:"warning",txt:`${c.name} — capteur hors ligne`}); });
+
+    const danger=tous.includes("danger"), warn=tous.includes("warning");
+    enDanger=danger;
+    $("crit").innerHTML=critiques.sort((a,b)=>(b.lvl==="danger")-(a.lvl==="danger"))
+      .map(c=>`<li class="${c.lvl==="danger"?"":"w"}">${c.lvl==="danger"?"🚨":"⚠️"} ${esc(c.txt)}</li>`).join("")
+      ||'<li style="background:#12301f;border-color:var(--ok)">✔ Aucun état critique</li>';
+
+    if(danger){ bandeau("DANGER : seuil critique dépassé","danger"); }
+    else if(!d.mqtt) bandeau("Surveillance interrompue : broker MQTT inaccessible","warning");
+    else if(offline) bandeau("Attention : au moins un capteur est hors ligne","warning");
+    else if(warn) bandeau("Attention : seuil d'avertissement dépassé","warning");
+    else if(d.sensors.length) bandeau("Tous les capteurs sont normaux","normal");
+    else bandeau("En attente du premier capteur","");
+
+    const etat=danger?"danger":(warn||offline||!d.mqtt)?"warning":d.sensors.length?"normal":"";
+    $("big").className="big "+etat;
+    $("bigtxt").textContent=danger?"ALARME CRITIQUE":etat==="warning"?"Avertissement":etat==="normal"?"Aucune alarme":"En attente";
+    $("p-alarm").className="panel "+etat;
+    majSon();
+
+    $("alerts").innerHTML=d.alerts.map(a=>`<tr><td>${new Date(a.timestamp).toLocaleString("fr-FR")}</td>
+      <td>${esc(a.name)}</td><td>${esc((TYPES[a.type]||[a.type])[0])}</td><td>${esc(a.value)}</td><td>${NIV[a.level]||esc(a.level)}</td>
+      <td>${a.acknowledged?"Acquittée":`<button data-id="${esc(a.id)}">Acquitter</button>`}</td></tr>`).join("")
+      ||'<tr><td colspan="6">Aucune alerte</td></tr>';
+  }catch(e){
+    enDanger=true;
+    $("conn").textContent="Serveur injoignable";
+    bandeau("Surveillance interrompue : serveur injoignable","danger");
+    majSon();
+  }
+}
+$("alerts").addEventListener("click",async e=>{
+  const id=e.target.dataset.id; if(!id) return;
+  await fetch(`/api/alerts/${encodeURIComponent(id)}/ack`,{method:"PUT"}); maj();
+});
+(async function boucle(){ await maj(); setTimeout(boucle,2000); })();
+</script>
+</body>
+</html>
