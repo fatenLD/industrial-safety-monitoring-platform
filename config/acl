@@ -1,0 +1,5 @@
+user app
+topic read usine/capteurs/#
+
+user esp32
+topic write usine/capteurs/#

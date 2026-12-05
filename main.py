@@ -18,8 +18,10 @@ ALERT_FILE = BASE / "alerts.json"
 
 MQTT_HOST = os.getenv("MQTT_HOST", "localhost")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
-MQTT_USER = os.getenv("MQTT_USER")
-MQTT_PASSWORD = os.getenv("MQTT_PASSWORD")
+#MQTT_USER = os.getenv("MQTT_USER")
+MQTT_USER = "app"
+#MQTT_PASSWORD = os.getenv("MQTT_PASSWORD")
+MQTT_PASSWORD = "APP_PASSWORD"
 TOPIC_MESURES = "usine/capteurs/+/mesures"
 TOPIC_STATUT = "usine/capteurs/+/statut"
 
@@ -111,7 +113,7 @@ def enregistrer_mesures(nouvelles: list):
         dump(ALERT_FILE, alertes[-MAX_ALERTES:])
 
 
-def maj_capteur(serial: str, connection: str, name: str | None = None):
+def maj_capteur(serial: str, connection: str, name: str):
     with lock:
         data = load(DATA_FILE)
         capteur = next((d for d in data if d.get("serialnumber") == serial), None)
@@ -259,12 +261,4 @@ def acquitter(alert_id: str):
 
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="localhost", port=8000)
-            
-
-  
-
-
-
-if __name__ == "__main__":
-    uvicorn.run("main:app", host="localhost", port=8000, reload=True)
+    uvicorn.run("main:app", host="localhost", port=5333, reload=True)
